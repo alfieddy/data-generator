@@ -1,0 +1,72 @@
+# Example star schema spec: Sales data warehouse
+schema: sales_dwh
+database: ANALYTICS
+schema_name: CORE
+
+dimensions:
+
+  - name: dim_customer
+    rows: 50000
+    scd_type: 2
+    columns:
+      - {name: customer_sk,   type: NUMBER,        role: surrogate_key}
+      - {name: customer_id,   type: VARCHAR(36),   role: natural_key,  generator: uuid}
+      - {name: full_name,     type: VARCHAR(100),                      generator: full_name}
+      - {name: email,         type: VARCHAR(150),                      generator: email}
+      - {name: country,       type: VARCHAR(60),                       generator: country, weights: {United States: 0.55, United Kingdom: 0.15, Canada: 0.10, Australia: 0.08, Germany: 0.07, France: 0.05}}
+      - {name: city,          type: VARCHAR(100),                      generator: city}
+      - {name: segment,       type: VARCHAR(20),                       generator: category, values: [Consumer, Corporate, Small Business, Enterprise]}
+
+  - name: dim_product
+    rows: 5000
+    columns:
+      - {name: product_sk,    type: NUMBER,        role: surrogate_key}
+      - {name: product_id,    type: VARCHAR(36),   role: natural_key,  generator: uuid}
+      - {name: product_name,  type: VARCHAR(200),                      generator: product_name}
+      - {name: category,      type: VARCHAR(50),                       generator: category, values: [Electronics, Clothing, Home & Garden, Sports, Books, Toys, Automotive, Food & Grocery]}
+      - {name: sub_category,  type: VARCHAR(50),                       generator: category, values: [Premium, Standard, Budget, Clearance]}
+      - {name: unit_cost,     type: "NUMBER(10,2)",                    generator: random_float, min: 5, max: 2000, decimals: 2}
+      - {name: is_active,     type: BOOLEAN,                           generator: boolean}
+
+  - name: dim_store
+    rows: 500
+    columns:
+      - {name: store_sk,      type: NUMBER,        role: surrogate_key}
+      - {name: store_id,      type: VARCHAR(20),   role: natural_key,  generator: uuid}
+      - {name: store_name,    type: VARCHAR(100),                      generator: company}
+      - {name: region,        type: VARCHAR(50),                       generator: category, values: [North America, EMEA, APAC, LATAM]}
+      - {name: country,       type: VARCHAR(60),                       generator: country}
+      - {name: city,          type: VARCHAR(100),                      generator: city}
+      - {name: store_type,    type: VARCHAR(30),                       generator: category, values: [Flagship, Standard, Outlet, Online]}
+
+  - name: dim_date
+    rows: 2557            # ~7 years of dates
+    columns:
+      - {name: date_sk,       type: NUMBER,        role: surrogate_key}
+      - {name: full_date,     type: DATE,                              generator: date_range, start: "2019-01-01", end: "2025-12-31"}
+      - {name: year,          type: NUMBER(4),                         generator: random_int, min: 2019, max: 2025}
+      - {name: quarter,       type: NUMBER(1),                         generator: random_int, min: 1, max: 4}
+      - {name: month,         type: NUMBER(2),                         generator: random_int, min: 1, max: 12}
+      - {name: day_of_week,   type: VARCHAR(10),                       generator: category, values: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]}
+      - {name: is_weekend,    type: BOOLEAN,                           generator: boolean}
+      - {name: is_holiday,    type: BOOLEAN,                           generator: boolean}
+
+facts:
+
+  - name: fact_sales
+    rows: 2000000
+    grain: one row per order line item
+    columns:
+      - {name: sales_sk,      type: NUMBER,        role: surrogate_key}
+      - {name: customer_sk,   type: NUMBER,        role: foreign_key,  references: dim_customer.customer_sk}
+      - {name: product_sk,    type: NUMBER,        role: foreign_key,  references: dim_product.product_sk}
+      - {name: store_sk,      type: NUMBER,        role: foreign_key,  references: dim_store.store_sk}
+      - {name: order_date_sk, type: NUMBER,        role: foreign_key,  references: dim_date.date_sk}
+      - {name: order_id,      type: VARCHAR(36),                       generator: uuid}
+      - {name: quantity,      type: NUMBER(6),                         generator: random_int, min: 1, max: 50}
+      - {name: unit_price,    type: "NUMBER(10,2)",                    generator: random_float, min: 5, max: 3000, decimals: 2}
+      - {name: discount_pct,  type: "NUMBER(5,2)",                     generator: random_float, min: 0, max: 0.4, decimals: 2}
+      - {name: revenue,       type: "NUMBER(12,2)",                    generator: random_float, min: 5, max: 150000, decimals: 2}
+      - {name: cost,          type: "NUMBER(12,2)",                    generator: random_float, min: 2, max: 80000, decimals: 2}
+      - {name: channel,       type: VARCHAR(20),                       generator: category, values: [Online, In-Store, Mobile, Partner], weights: {Online: 0.45, In-Store: 0.30, Mobile: 0.20, Partner: 0.05}}
+      - {name: currency_code, type: VARCHAR(3),                        generator: currency_code}

@@ -1,0 +1,143 @@
+# Healthcare star schema — demonstrates from_list, correlated, and include_template
+schema: healthcare_dwh
+database: ANALYTICS
+schema_name: CLINICAL
+
+include_template: healthcare
+
+# Custom lists that extend (or override) the template
+lists:
+  facility_names:
+    - Riverside General Hospital
+    - St. Mary's Medical Center
+    - Northside Specialty Clinic
+    - Lakewood Urgent Care
+    - Summit Rehabilitation Center
+    - Valley Children's Hospital
+    - Metro Oncology Institute
+
+  # Inline correlated map (no template reference needed)
+  country_region:
+    United States: [Northeast, Midwest, South, West, Southwest]
+    Canada: [Ontario, Quebec, British Columbia, Alberta, Manitoba]
+    United Kingdom: [England, Scotland, Wales, Northern Ireland]
+
+dimensions:
+
+  - name: dim_provider
+    rows: 2000
+    columns:
+      - {name: provider_sk,       type: NUMBER,        role: surrogate_key}
+      - {name: provider_id,       type: VARCHAR(36),   role: natural_key,   generator: uuid}
+      - {name: provider_name,     type: VARCHAR(100),                       generator: full_name}
+      - {name: npi_number,        type: VARCHAR(10),                        generator: random_int, min: 1000000000, max: 9999999999}
+      - name: specialty
+        type: VARCHAR(60)
+        generator: from_list
+        list: specialties              # from healthcare template
+      - name: sub_specialty
+        type: VARCHAR(80)
+        generator: correlated
+        depends_on: specialty
+        map: specialty_procedures      # from healthcare template — procedure doubles as sub_specialty here
+        fallback: [General Practice]
+      - {name: is_active,         type: BOOLEAN,                            generator: boolean}
+
+  - name: dim_patient
+    rows: 100000
+    scd_type: 2
+    columns:
+      - {name: patient_sk,        type: NUMBER,        role: surrogate_key}
+      - {name: patient_id,        type: VARCHAR(36),   role: natural_key,   generator: uuid}
+      - {name: first_name,        type: VARCHAR(60),                        generator: first_name}
+      - {name: last_name,         type: VARCHAR(60),                        generator: last_name}
+      - {name: date_of_birth,     type: DATE,                               generator: date_range, start: "1930-01-01", end: "2010-12-31"}
+      - {name: gender,            type: VARCHAR(10),                        generator: category, weights: {Male: 0.49, Female: 0.49, Other: 0.02}}
+      - name: insurance_type
+        type: VARCHAR(40)
+        generator: from_list
+        list: insurance_types          # from healthcare template
+      - {name: country,           type: VARCHAR(60),                        generator: country, weights: {United States: 0.80, Canada: 0.10, United Kingdom: 0.10}}
+      - name: region
+        type: VARCHAR(50)
+        generator: correlated
+        depends_on: country
+        map: country_region            # inline list defined above
+        default: Unknown
+
+  - name: dim_facility
+    rows: 200
+    columns:
+      - {name: facility_sk,       type: NUMBER,        role: surrogate_key}
+      - {name: facility_id,       type: VARCHAR(36),   role: natural_key,   generator: uuid}
+      - name: facility_name
+        type: VARCHAR(120)
+        generator: from_list
+        list: facility_names           # custom list defined above
+      - name: facility_type
+        type: VARCHAR(50)
+        generator: from_list
+        list: facility_types           # from healthcare template
+      - {name: city,              type: VARCHAR(100),                       generator: city}
+      - {name: state,             type: VARCHAR(60),                        generator: state}
+      - {name: bed_count,         type: NUMBER(5),                          generator: random_int, min: 10, max: 800}
+
+  - name: dim_diagnosis
+    rows: 500
+    columns:
+      - {name: diagnosis_sk,      type: NUMBER,        role: surrogate_key}
+      - {name: diagnosis_id,      type: VARCHAR(36),   role: natural_key,   generator: uuid}
+      - name: diagnosis_category
+        type: VARCHAR(60)
+        generator: from_list
+        list: diagnosis_categories     # from healthcare template
+      - name: icd10_code
+        type: VARCHAR(10)
+        generator: correlated
+        depends_on: diagnosis_category
+        map: diagnosis_icd10_prefixes  # from healthcare template
+        default: Z00
+      - {name: diagnosis_desc,    type: VARCHAR(200),                       generator: product_name}
+      - {name: is_chronic,        type: BOOLEAN,                            generator: boolean}
+
+  - name: dim_date
+    rows: 2557
+    columns:
+      - {name: date_sk,           type: NUMBER,        role: surrogate_key}
+      - {name: full_date,         type: DATE,                               generator: date_range, start: "2019-01-01", end: "2025-12-31"}
+      - {name: year,              type: NUMBER(4),                          generator: random_int, min: 2019, max: 2025}
+      - {name: quarter,           type: NUMBER(1),                          generator: random_int, min: 1, max: 4}
+      - {name: month,             type: NUMBER(2),                          generator: random_int, min: 1, max: 12}
+      - {name: day_of_week,       type: VARCHAR(10),                        generator: category, values: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]}
+      - {name: is_weekend,        type: BOOLEAN,                            generator: boolean}
+
+facts:
+
+  - name: fact_encounters
+    rows: 500000
+    grain: one row per patient encounter
+    columns:
+      - {name: encounter_sk,      type: NUMBER,        role: surrogate_key}
+      - {name: patient_sk,        type: NUMBER,        role: foreign_key,   references: dim_patient.patient_sk}
+      - {name: provider_sk,       type: NUMBER,        role: foreign_key,   references: dim_provider.provider_sk}
+      - {name: facility_sk,       type: NUMBER,        role: foreign_key,   references: dim_facility.facility_sk}
+      - {name: primary_dx_sk,     type: NUMBER,        role: foreign_key,   references: dim_diagnosis.diagnosis_sk}
+      - {name: admit_date_sk,     type: NUMBER,        role: foreign_key,   references: dim_date.date_sk}
+      - {name: discharge_date_sk, type: NUMBER,        role: foreign_key,   references: dim_date.date_sk}
+      - {name: encounter_id,      type: VARCHAR(36),                        generator: uuid}
+      - name: encounter_type
+        type: VARCHAR(40)
+        generator: from_list
+        list: encounter_types          # from template (dict → weighted)
+      - name: admission_source
+        type: VARCHAR(50)
+        generator: from_list
+        list: admission_sources
+      - name: discharge_disposition
+        type: VARCHAR(50)
+        generator: from_list
+        list: discharge_dispositions
+      - {name: length_of_stay_days, type: NUMBER(3),                        generator: random_int, min: 0, max: 30}
+      - {name: total_charges,     type: "NUMBER(12,2)",                     generator: random_float, min: 200, max: 250000, decimals: 2}
+      - {name: total_payments,    type: "NUMBER(12,2)",                     generator: random_float, min: 100, max: 200000, decimals: 2}
+      - {name: readmission_flag,  type: BOOLEAN,                            generator: boolean}

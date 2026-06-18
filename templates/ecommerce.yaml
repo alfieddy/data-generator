@@ -1,0 +1,85 @@
+lists:
+
+  product_categories:
+    - Electronics
+    - Clothing & Apparel
+    - Home & Garden
+    - Sports & Outdoors
+    - Books & Media
+    - Toys & Games
+    - Automotive
+    - Beauty & Personal Care
+    - Food & Grocery
+    - Health & Wellness
+    - Office Supplies
+    - Pet Supplies
+
+  # correlated: category → sub_category
+  category_sub_categories:
+    Electronics:            [Smartphones, Laptops, Tablets, Audio, Cameras, Wearables, Gaming, Smart Home]
+    Clothing & Apparel:     [Men's Tops, Women's Tops, Dresses, Outerwear, Footwear, Accessories, Activewear]
+    Home & Garden:          [Furniture, Bedding, Kitchen, Lighting, Storage, Garden Tools, Décor]
+    Sports & Outdoors:      [Fitness Equipment, Team Sports, Outdoor Recreation, Water Sports, Cycling]
+    Books & Media:          [Fiction, Non-Fiction, Children's, Academic, Music, Movies, Video Games]
+    Toys & Games:           [Action Figures, Board Games, Puzzles, Educational, Dolls, Building Sets]
+    Automotive:             [Car Parts, Tools & Equipment, Car Care, Accessories, GPS & Electronics]
+    Beauty & Personal Care: [Skincare, Haircare, Makeup, Fragrance, Men's Grooming, Bath & Body]
+    Food & Grocery:         [Fresh Produce, Dairy, Meat & Seafood, Snacks, Beverages, Frozen Foods]
+    Health & Wellness:      [Vitamins, Medical Devices, First Aid, Sports Nutrition, Mobility Aids]
+    Office Supplies:        [Paper & Notebooks, Pens & Pencils, Filing, Printers, Desks & Chairs]
+    Pet Supplies:           [Dog Food, Cat Food, Toys, Grooming, Habitats, Health & Wellness]
+
+  order_statuses:
+    Pending: 0.10
+    Processing: 0.15
+    Shipped: 0.20
+    In Transit: 0.15
+    Delivered: 0.30
+    Cancelled: 0.05
+    Returned: 0.05
+
+  channels:
+    Online: 0.45
+    Mobile App: 0.25
+    In-Store: 0.20
+    Phone: 0.05
+    Partner/Marketplace: 0.05
+
+  return_reasons:
+    - Defective or damaged
+    - Not as described
+    - Wrong item shipped
+    - Changed mind
+    - Found better price
+    - Arrived too late
+    - Duplicate order
+
+  payment_methods:
+    Credit Card: 0.45
+    Debit Card: 0.20
+    PayPal: 0.15
+    Buy Now Pay Later: 0.10
+    Bank Transfer: 0.05
+    Gift Card: 0.05
+
+  customer_segments:
+    Consumer: 0.50
+    Small Business: 0.25
+    Corporate: 0.15
+    Enterprise: 0.10
+
+  shipping_methods:
+    Standard: 0.50
+    Express: 0.25
+    Overnight: 0.10
+    Store Pickup: 0.10
+    Same Day: 0.05
+
+  promo_types:
+    - No Promotion
+    - Seasonal Sale
+    - Flash Sale
+    - Loyalty Discount
+    - Bundle Deal
+    - Referral Credit
+    - Coupon Code

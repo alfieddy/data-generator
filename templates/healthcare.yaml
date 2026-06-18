@@ -1,0 +1,110 @@
+lists:
+
+  specialties:
+    - Cardiology
+    - Oncology
+    - Neurology
+    - Orthopedics
+    - Pediatrics
+    - Psychiatry
+    - Radiology
+    - Emergency Medicine
+    - Internal Medicine
+    - Dermatology
+    - Gastroenterology
+    - Pulmonology
+    - Nephrology
+    - Endocrinology
+    - Ophthalmology
+    - Urology
+    - Obstetrics & Gynecology
+    - General Surgery
+
+  encounter_types:
+    Outpatient Visit: 0.45
+    Inpatient Admission: 0.15
+    Emergency Visit: 0.15
+    Telehealth: 0.20
+    Surgical Procedure: 0.05
+
+  # correlated: specialty → common_procedure
+  specialty_procedures:
+    Cardiology:          [Echocardiogram, Cardiac Catheterization, Stress Test, Holter Monitor, Ablation]
+    Oncology:            [Chemotherapy, Radiation Therapy, Biopsy, PET Scan, Immunotherapy]
+    Neurology:           [MRI Brain, EEG, Lumbar Puncture, Nerve Conduction Study, Botox Injection]
+    Orthopedics:         [X-Ray, Joint Replacement, ACL Repair, Spinal Fusion, Arthroscopy]
+    Pediatrics:          [Well-Child Visit, Vaccination, Developmental Screening, Allergy Test]
+    Psychiatry:          [Psychiatric Evaluation, Medication Management, CBT Session, Group Therapy]
+    Radiology:           [CT Scan, MRI, X-Ray, Ultrasound, Mammography, Fluoroscopy]
+    Emergency Medicine:  [Trauma Assessment, IV Fluid Administration, Wound Closure, Intubation]
+    Internal Medicine:   [Annual Physical, Blood Panel, Urinalysis, EKG, Colonoscopy]
+    Dermatology:         [Skin Biopsy, Cryotherapy, Mohs Surgery, Patch Test, Phototherapy]
+    Gastroenterology:    [Colonoscopy, Endoscopy, Liver Biopsy, ERCP, Capsule Endoscopy]
+    Pulmonology:         [Spirometry, Bronchoscopy, Sleep Study, Chest X-Ray, CT Chest]
+    Nephrology:          [Kidney Biopsy, Dialysis, Renal Ultrasound, Urine Culture]
+    Endocrinology:       [HbA1c Test, Thyroid Ultrasound, Glucose Tolerance Test, Bone Density Scan]
+    Ophthalmology:       [Visual Acuity Test, Fundus Photography, OCT Scan, Glaucoma Screening]
+    Urology:             [Cystoscopy, PSA Test, Urodynamics, Kidney Stone Removal, TURP]
+    "Obstetrics & Gynecology": [Pap Smear, Ultrasound, Amniocentesis, Colposcopy, C-Section]
+    General Surgery:     [Appendectomy, Cholecystectomy, Hernia Repair, Biopsy, Wound Debridement]
+
+  diagnosis_categories:
+    - Cardiovascular Disease
+    - Diabetes & Metabolic
+    - Cancer
+    - Musculoskeletal
+    - Mental Health
+    - Respiratory
+    - Neurological
+    - Infectious Disease
+    - Renal & Urological
+    - Gastrointestinal
+    - Endocrine
+    - Dermatological
+
+  # correlated: diagnosis_category → icd10_prefix
+  diagnosis_icd10_prefixes:
+    Cardiovascular Disease: [I10, I25, I48, I50, I63]
+    "Diabetes & Metabolic":  [E11, E13, E78, E03, E66]
+    Cancer:                  [C34, C50, C61, C18, C43]
+    Musculoskeletal:         [M54, M17, M51, M47, M06]
+    Mental Health:           [F32, F33, F41, F20, F31]
+    Respiratory:             [J44, J45, J18, J06, J96]
+    Neurological:            [G43, G35, G20, G40, G62]
+    Infectious Disease:      [A41, B20, J11, A09, B37]
+    "Renal & Urological":    [N18, N39, N20, N40, N17]
+    Gastrointestinal:        [K21, K57, K50, K80, K92]
+    Endocrine:               [E11, E03, E27, E21, E05]
+    Dermatological:          [L20, L40, C44, L60, L50]
+
+  admission_sources:
+    Emergency Department: 0.30
+    Physician Referral: 0.35
+    Transfer from Another Facility: 0.10
+    Direct Admission: 0.15
+    Self-Referred: 0.10
+
+  discharge_dispositions:
+    Home: 0.55
+    Home with Home Health: 0.15
+    Skilled Nursing Facility: 0.10
+    Rehabilitation Facility: 0.08
+    Another Hospital: 0.05
+    Expired: 0.02
+    AMA (Against Medical Advice): 0.05
+
+  insurance_types:
+    Commercial/Private: 0.40
+    Medicare: 0.25
+    Medicaid: 0.20
+    Self-Pay: 0.10
+    Workers Compensation: 0.05
+
+  facility_types:
+    - Acute Care Hospital
+    - Outpatient Clinic
+    - Specialty Center
+    - Urgent Care
+    - Rehabilitation Center
+    - Long-Term Care
+    - Ambulatory Surgery Center

@@ -1,0 +1,100 @@
+lists:
+
+  account_types:
+    - Checking
+    - Savings
+    - Money Market
+    - Certificate of Deposit
+    - Individual Retirement Account
+    - Brokerage
+    - Business Checking
+    - Business Savings
+    - Line of Credit
+    - Mortgage
+    - Auto Loan
+    - Personal Loan
+    - Credit Card
+
+  # correlated: account_type → transaction_types
+  account_transaction_types:
+    Checking:           [Purchase, ATM Withdrawal, Direct Deposit, Bill Payment, Transfer In, Transfer Out, Fee, Refund]
+    Savings:            [Deposit, Withdrawal, Interest Credit, Transfer In, Transfer Out]
+    "Money Market":     [Deposit, Withdrawal, Interest Credit, Check Written, Transfer]
+    Brokerage:          [Buy, Sell, Dividend, Interest, Transfer In, Transfer Out, Fee]
+    "Credit Card":      [Purchase, Payment, Refund, Cash Advance, Fee, Interest Charge]
+    Mortgage:           [Payment, Escrow Adjustment, Late Fee, Payoff]
+    "Auto Loan":        [Payment, Late Fee, Payoff, Refinance]
+    "Personal Loan":    [Disbursement, Payment, Late Fee, Payoff]
+    "Line of Credit":   [Draw, Payment, Fee, Interest]
+    "Business Checking": [Purchase, Payroll, ACH Debit, ACH Credit, Wire In, Wire Out, Fee]
+    "Business Savings": [Deposit, Withdrawal, Interest Credit, Transfer]
+
+  transaction_statuses:
+    Completed: 0.88
+    Pending: 0.07
+    Failed: 0.03
+    Reversed: 0.02
+
+  transaction_channels:
+    Online Banking: 0.35
+    Mobile App: 0.30
+    ATM: 0.10
+    Branch: 0.10
+    POS Terminal: 0.10
+    ACH: 0.03
+    Wire Transfer: 0.02
+
+  merchant_categories:
+    - Grocery & Supermarkets
+    - Restaurants & Dining
+    - Gas Stations
+    - Healthcare & Medical
+    - Travel & Transportation
+    - Entertainment & Recreation
+    - Retail Shopping
+    - Utilities & Bills
+    - Insurance
+    - Education
+    - Government & Taxes
+    - Business Services
+    - Subscriptions & Software
+
+  risk_ratings:
+    Low: 0.60
+    Medium: 0.25
+    High: 0.10
+    Very High: 0.05
+
+  customer_segments:
+    Mass Market: 0.50
+    Mass Affluent: 0.25
+    High Net Worth: 0.15
+    Ultra High Net Worth: 0.05
+    Small Business: 0.04
+    Corporate: 0.01
+
+  loan_purposes:
+    - Home Purchase
+    - Home Refinance
+    - Home Equity
+    - Auto Purchase
+    - Debt Consolidation
+    - Business Expansion
+    - Equipment Purchase
+    - Working Capital
+    - Education
+    - Medical Expenses
+    - Vacation
+    - Other
+
+  portfolio_asset_classes:
+    - US Equities
+    - International Equities
+    - Fixed Income - Government
+    - Fixed Income - Corporate
+    - Fixed Income - Municipal
+    - Real Estate (REITs)
+    - Commodities
+    - Cash & Cash Equivalents
+    - Alternative Investments
+    - Cryptocurrency

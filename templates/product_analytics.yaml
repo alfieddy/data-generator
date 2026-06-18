@@ -1,0 +1,150 @@
+lists:
+
+  # ── Acquisition & User Segments ────────────────────────────────────────────
+  acquisition_channels:
+    organic: 0.45
+    paid_search: 0.22
+    social: 0.21
+    referral: 0.12
+
+  user_segments:
+    power: 0.12
+    regular: 0.28
+    casual: 0.34
+    early_churn: 0.20
+    resurrector: 0.06
+
+  # correlated: user_segment → behavior label (useful for BI filters / dashboards)
+  segment_behaviors:
+    power:       [High frequency, Multiple projects per session, Long sessions, Feature explorer]
+    regular:     [Moderate frequency, Recurring projects, Medium sessions, Core features only]
+    casual:      [Low frequency, One-off projects, Short sessions, Template-dependent]
+    early_churn: [Trial behavior, Minimal engagement, No second week]
+    resurrector: [Burst activity after gap, Re-discovers value, Responds to re-engagement]
+
+  countries:
+    US: 0.30
+    AU: 0.10
+    GB: 0.12
+    IN: 0.14
+    BR: 0.08
+    DE: 0.08
+    CA: 0.08
+    PH: 0.10
+
+  # ── Events ────────────────────────────────────────────────────────────────
+  event_names:
+    app_open: 0.10
+    create_design: 0.20
+    edit_design: 0.18
+    use_template: 0.16
+    export: 0.14
+    invite_teammate: 0.05
+    share_design: 0.07
+    upgrade_click: 0.10
+
+  # correlated: event_name → event_category (for funnel grouping in BI)
+  event_categories:
+    app_open:        [Session]
+    create_design:   [Creation]
+    edit_design:     [Creation]
+    use_template:    [Creation]
+    export:          [Output]
+    invite_teammate: [Collaboration]
+    share_design:    [Collaboration]
+    upgrade_click:   [Monetisation]
+
+  devices:
+    web: 0.50
+    ios: 0.18
+    android: 0.14
+    desktop: 0.18
+
+  # ── Design Content ─────────────────────────────────────────────────────────
+  design_types:
+    - post
+    - story
+    - slides
+    - doc
+    - video
+    - flyer
+    - infographic
+    - resume
+    - logo
+
+  feature_names:
+    - text
+    - image
+    - filter
+    - animation
+    - ai_magic
+    - background
+    - resize
+    - brand_kit
+    - sticker
+    - chart
+
+  export_formats:
+    - png
+    - pdf
+    - mp4
+    - jpg
+    - svg
+    - gif
+
+  # ── Templates ──────────────────────────────────────────────────────────────
+  template_categories:
+    Social Media: 0.30
+    Presentation: 0.20
+    Document: 0.15
+    Video: 0.12
+    Print: 0.10
+    Marketing: 0.13
+
+  # correlated: template_category → common use-case labels
+  template_use_cases:
+    Social Media:  [Instagram Post, Facebook Cover, LinkedIn Banner, Twitter Header, TikTok Thumbnail]
+    Presentation:  [Business Pitch, Quarterly Review, Product Demo, Training Deck, Sales Proposal]
+    Document:      [Resume, Invoice, Report, Meeting Notes, Project Brief]
+    Video:         [Promo Ad, YouTube Intro, Event Invite, Tutorial, Product Showcase]
+    Print:         [Business Card, Flyer, Poster, Menu, Brochure]
+    Marketing:     [Email Header, Landing Page, Ad Banner, Newsletter, Campaign Brief]
+
+  # ── Subscriptions ──────────────────────────────────────────────────────────
+  subscription_plans:
+    pro: 0.80
+    teams: 0.20
+
+  # correlated: plan → monthly recurring revenue (scalar — returned directly)
+  plan_mrr_values:
+    pro: 12.99
+    teams: 29.99
+
+  # correlated: plan → included features (for dimension enrichment)
+  plan_features:
+    pro:   [Brand Kit, Background Remover, Magic Resize, Content Planner, Premium Templates, 100GB Storage]
+    teams: [Brand Kit, Background Remover, Magic Resize, Content Planner, Premium Templates, Unlimited Storage, Team Folders, Approval Workflows, Admin Controls, SSO]
+
+  # ── Calendar ──────────────────────────────────────────────────────────────
+  month_names:
+    - January
+    - February
+    - March
+    - April
+    - May
+    - June
+    - July
+    - August
+    - September
+    - October
+    - November
+    - December
+
+  day_names:
+    - Monday
+    - Tuesday
+    - Wednesday
+    - Thursday
+    - Friday
+    - Saturday
+    - Sunday

@@ -1,0 +1,85 @@
+lists:
+
+  plan_tiers:
+    Free: 0.30
+    Starter: 0.30
+    Professional: 0.25
+    Enterprise: 0.15
+
+  # correlated: plan_tier → features_enabled
+  plan_features:
+    Free:         [Basic Dashboard, Community Support, 5 Users, 1GB Storage]
+    Starter:      [Basic Dashboard, Email Support, 25 Users, 10GB Storage, API Access, Integrations]
+    Professional: [Advanced Analytics, Priority Support, Unlimited Users, 100GB Storage, API Access, Integrations, Custom Reports, SSO]
+    Enterprise:   [Advanced Analytics, Dedicated Support, Unlimited Users, Unlimited Storage, API Access, Integrations, Custom Reports, SSO, Audit Logs, SLA, Custom Contracts]
+
+  event_types:
+    page_view: 0.30
+    feature_used: 0.20
+    api_call: 0.15
+    login: 0.10
+    logout: 0.05
+    export: 0.05
+    invitation_sent: 0.04
+    report_generated: 0.04
+    integration_triggered: 0.04
+    payment_processed: 0.03
+
+  # correlated: event_type → event_properties
+  event_modules:
+    page_view:             [Dashboard, Reports, Settings, Users, Billing, Integrations, Help Center]
+    feature_used:          [Data Export, Bulk Import, Automation, Custom Fields, Workflow Builder, API]
+    api_call:              [GET /users, POST /events, GET /reports, PUT /settings, DELETE /data]
+    report_generated:      [Revenue Report, Usage Report, Churn Report, Cohort Analysis, Funnel Analysis]
+    integration_triggered: [Slack, Salesforce, HubSpot, Zapier, Stripe, Intercom, Segment]
+
+  churn_reasons:
+    - Too expensive
+    - Missing features
+    - Switched to competitor
+    - Poor support experience
+    - Company shutdown / downsizing
+    - Project ended
+    - Low usage / not needed
+    - Performance issues
+
+  mrr_change_types:
+    New: 0.20
+    Expansion: 0.25
+    Contraction: 0.15
+    Churn: 0.10
+    Reactivation: 0.05
+    Unchanged: 0.25
+
+  support_ticket_categories:
+    - Billing & Payments
+    - Account Access
+    - Feature Request
+    - Bug Report
+    - Data / Reporting
+    - Integrations
+    - Performance
+    - Onboarding
+
+  # correlated: support_ticket_category → priority
+  ticket_priorities:
+    "Bug Report":         {Critical: 0.20, High: 0.40, Medium: 0.30, Low: 0.10}
+    "Performance":        {Critical: 0.30, High: 0.40, Medium: 0.20, Low: 0.10}
+    "Billing & Payments": {Critical: 0.10, High: 0.50, Medium: 0.30, Low: 0.10}
+    "Account Access":     {Critical: 0.20, High: 0.50, Medium: 0.20, Low: 0.10}
+    "Feature Request":    {Critical: 0.02, High: 0.10, Medium: 0.40, Low: 0.48}
+    "Data / Reporting":   {Critical: 0.05, High: 0.30, Medium: 0.45, Low: 0.20}
+    "Integrations":       {Critical: 0.05, High: 0.35, Medium: 0.45, Low: 0.15}
+    "Onboarding":         {Critical: 0.02, High: 0.15, Medium: 0.50, Low: 0.33}
+
+  industry_verticals:
+    Technology: 0.25
+    Financial Services: 0.15
+    Healthcare: 0.12
+    Retail & E-commerce: 0.12
+    Manufacturing: 0.08
+    Media & Entertainment: 0.07
+    Education: 0.07
+    Professional Services: 0.07
+    Non-Profit: 0.04
+    Government: 0.03

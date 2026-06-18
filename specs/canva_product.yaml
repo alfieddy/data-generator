@@ -1,0 +1,189 @@
+# ============================================================
+# Canva-like Product Analytics Star Schema
+# ============================================================
+# Tables:
+#   dim_date                  — calendar spine (365 rows, one per day)
+#   dim_users                 — registered users with segment + channel
+#   dim_templates             — design template catalogue
+#   fct_events                — event stream with JSON properties + injected dupes
+#   fct_daily_subscriptions   — snapshot/semi-additive MRR table
+#
+# Demonstrates:
+#   ✅  date_sequence  — sequential date dimension (no gaps)
+#   ✅  datetime_range — timestamps with time-of-day component
+#   ✅  json_object    — nested JSON with json_array for array fields
+#   ✅  correlated     — plan → mrr, segment → behavior, category → use-case
+#   ✅  inject_duplicates — 1.5% dupe rows in fct_events for data-quality practice
+#   ✅  from_list      — weighted distributions for events, devices, countries
+#
+# Quick-start:
+#   python main.py --spec specs/canva_product.yaml --output output/
+# ============================================================
+
+schema: canva_product
+database: ANALYTICS
+schema_name: PRODUCT
+
+include_template: product_analytics
+
+# ── CONFIGURATION ─────────────────────────────────────────────────────────────
+# Change start/end dates here, and update dim_date.rows to match the day count.
+# dim_date.rows = (end_date - start_date).days + 1
+# 2025-01-01 → 2025-12-31 = 365 days
+
+dimensions:
+
+  # ── Date Dimension ──────────────────────────────────────────────────────────
+  # One row per calendar day. date_sequence generates dates in order with no gaps.
+  - name: dim_date
+    rows: 365
+    columns:
+      - {name: date_sk,       type: NUMBER,      role: surrogate_key}
+      - {name: calendar_date, type: DATE,        generator: date_sequence, start: "2025-01-01"}
+      - {name: year,          type: NUMBER(4),   generator: random_int,  min: 2025, max: 2025}
+      - {name: quarter,       type: NUMBER(1),   generator: random_int,  min: 1,    max: 4}
+      - {name: month_num,     type: NUMBER(2),   generator: random_int,  min: 1,    max: 12}
+      - {name: month_name,    type: VARCHAR(10), generator: from_list,   list: month_names}
+      - {name: week_num,      type: NUMBER(2),   generator: random_int,  min: 1,    max: 52}
+      - {name: day_of_week,   type: VARCHAR(10), generator: from_list,   list: day_names}
+      - {name: is_weekend,    type: BOOLEAN,     generator: boolean}
+      - {name: is_holiday,    type: BOOLEAN,     generator: boolean}
+
+  # ── Users Dimension ─────────────────────────────────────────────────────────
+  # user_segment labels the behavioral archetype — use it in cohort / retention analysis.
+  # behavior_description is correlated to segment — useful as a BI tooltip or filter label.
+  - name: dim_users
+    rows: 3000
+    columns:
+      - {name: user_sk,             type: NUMBER,        role: surrogate_key}
+      - {name: user_id,             type: NUMBER,        role: natural_key,   generator: sequence}
+      - {name: first_name,          type: VARCHAR(60),                        generator: first_name}
+      - {name: last_name,           type: VARCHAR(60),                        generator: last_name}
+      - {name: email,               type: VARCHAR(120),                       generator: email}
+      - {name: signup_date,         type: DATE,                               generator: date_range, start: "2025-01-01", end: "2025-12-31"}
+      - name: country
+        type: VARCHAR(5)
+        generator: from_list
+        list: countries
+      - name: acquisition_channel
+        type: VARCHAR(30)
+        generator: from_list
+        list: acquisition_channels
+      - {name: initial_plan,        type: VARCHAR(20),                        generator: category, values: [free]}
+      - name: user_segment
+        type: VARCHAR(20)
+        generator: from_list
+        list: user_segments                     # power / regular / casual / early_churn / resurrector
+      - name: behavior_description
+        type: VARCHAR(80)
+        generator: correlated
+        depends_on: user_segment
+        map: segment_behaviors                  # segment → [description labels]
+        default: Standard user
+
+  # ── Templates Dimension ─────────────────────────────────────────────────────
+  # 60 templates matching the template_id range in fct_events properties_json.
+  - name: dim_templates
+    rows: 60
+    columns:
+      - {name: template_sk,   type: NUMBER,        role: surrogate_key}
+      - {name: template_id,   type: NUMBER,        role: natural_key,   generator: sequence}
+      - {name: template_name, type: VARCHAR(100),                       generator: product_name}
+      - name: category
+        type: VARCHAR(30)
+        generator: from_list
+        list: template_categories
+      - name: use_case
+        type: VARCHAR(60)
+        generator: correlated
+        depends_on: category
+        map: template_use_cases                 # category → [use-case options]
+        default: General Purpose
+      - {name: is_premium,    type: BOOLEAN,                            generator: boolean}
+      - {name: created_date,  type: DATE,                               generator: date_range, start: "2023-01-01", end: "2024-12-31"}
+
+facts:
+
+  # ── Events Fact ─────────────────────────────────────────────────────────────
+  # inject_duplicates: 0.015 adds 1.5% duplicate rows (simulates double-ingestion).
+  # Practice dedup with: QUALIFY ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY loaded_at DESC) = 1
+  #
+  # properties_json is a JSON string — in Snowflake query with:
+  #   parse_json(properties_json):template_id::int
+  #   LATERAL FLATTEN(input => parse_json(properties_json):features_used)
+  - name: fct_events
+    rows: 150000
+    inject_duplicates: 0.015
+    grain: one row per user event
+    columns:
+      - {name: event_sk,       type: NUMBER,          role: surrogate_key}
+      - {name: user_sk,        type: NUMBER,          role: foreign_key,   references: dim_users.user_sk}
+      - {name: date_sk,        type: NUMBER,          role: foreign_key,   references: dim_date.date_sk}
+      - {name: template_sk,    type: NUMBER,          role: foreign_key,   references: dim_templates.template_sk}
+      - {name: event_id,       type: VARCHAR(36),                          generator: uuid}
+      - {name: session_id,     type: VARCHAR(36),                          generator: uuid}
+      - {name: event_ts,       type: TIMESTAMP_NTZ,                        generator: datetime_range, start: "2025-01-01", end: "2025-12-31"}
+      - {name: event_date,     type: DATE,                                 generator: date_range,    start: "2025-01-01", end: "2025-12-31"}
+      - name: event_name
+        type: VARCHAR(50)
+        generator: from_list
+        list: event_names
+      - name: event_category
+        type: VARCHAR(30)
+        generator: correlated
+        depends_on: event_name
+        map: event_categories
+        default: Other
+      - name: device
+        type: VARCHAR(20)
+        generator: from_list
+        list: devices
+      - name: export_format
+        type: VARCHAR(10)
+        generator: from_list
+        list: export_formats
+      - name: properties_json
+        type: VARCHAR
+        generator: json_object
+        fields:
+          - {key: template_id,   generator: random_int,  min: 1, max: 60}
+          - {key: design_type,   generator: from_list,   list: design_types}
+          - key: features_used
+            generator: json_array                        # produces a JSON array
+            items: {generator: from_list, list: feature_names}
+            min_items: 1
+            max_items: 4                                 # picks 1–4 unique features per event
+      - {name: loaded_at,      type: TIMESTAMP_NTZ,                        generator: datetime_range, start: "2025-01-01", end: "2025-12-31"}
+
+  # ── Daily Subscriptions Fact (Snapshot / Semi-Additive) ─────────────────────
+  # IMPORTANT: mrr is semi-additive.
+  #   SUM(mrr) on a single snapshot_date = total MRR for that day ✅
+  #   SUM(mrr) across all rows = massive over-count ❌
+  #
+  # mrr is correlated to plan via plan_mrr_values:
+  #   pro → 12.99, teams → 29.99
+  - name: fct_daily_subscriptions
+    rows: 50000
+    grain: one row per active subscriber per day (snapshot / semi-additive)
+    columns:
+      - {name: subscription_sk,   type: NUMBER,         role: surrogate_key}
+      - {name: user_sk,           type: NUMBER,         role: foreign_key,   references: dim_users.user_sk}
+      - {name: date_sk,           type: NUMBER,         role: foreign_key,   references: dim_date.date_sk}
+      - {name: snapshot_date,     type: DATE,                                generator: date_range, start: "2025-01-01", end: "2025-12-31"}
+      - name: plan
+        type: VARCHAR(20)
+        generator: from_list
+        list: subscription_plans                        # pro: 80%, teams: 20%
+      - name: mrr
+        type: "NUMBER(8,2)"
+        generator: correlated
+        depends_on: plan
+        map: plan_mrr_values                            # plan → exact MRR amount
+        default: 12.99
+      - name: included_features
+        type: VARCHAR
+        generator: correlated
+        depends_on: plan
+        map: plan_features                              # plan → feature list (JSON stored as text)
+        default: Basic
+      - {name: is_active,         type: BOOLEAN,                             generator: boolean}
