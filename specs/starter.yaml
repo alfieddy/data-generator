@@ -1,0 +1,192 @@
+# ============================================================
+# STARTER SPEC — copy this file and make it yours
+# ============================================================
+#
+# 1. Copy:  cp specs/starter.yaml specs/my_project.yaml
+# 2. Edit:  change the three header lines below, then rename
+#           tables and columns to match your domain
+# 3. Run:   python main.py --spec specs/my_project.yaml --output output/
+#
+# This file demonstrates every major feature with comments.
+# Delete what you don't need — a minimal spec only needs a
+# surrogate_key column, at least one other column, and a rows count.
+# ============================================================
+
+
+# ── HEADER ────────────────────────────────────────────────────────────────────
+# These three lines appear at the top of every spec.
+
+schema:      starter         # used as the output filename prefix
+database:    ANALYTICS       # your Snowflake database name
+schema_name: MY_SCHEMA       # your Snowflake schema name
+
+
+# ── LISTS ─────────────────────────────────────────────────────────────────────
+# Define pools of values here. Any column can draw from them.
+# Defining lists here (instead of inline) lets you reuse the same
+# values across multiple tables and keep distributions consistent.
+
+lists:
+
+  # Flat list — every value has equal probability
+  acquisition_channels:
+    - Organic Search
+    - Paid Search
+    - Social Media
+    - Referral
+    - Direct
+
+  # Weighted dict — controls how often each value appears.
+  # Weights don't have to sum to exactly 1, but it's cleaner if they do.
+  subscription_plans:
+    free:       0.70
+    pro:        0.25
+    enterprise: 0.05
+
+  # Correlated map — used with generator: correlated (see dim_users below).
+  # Key   = a value from the parent column
+  # Value = list of options the child column picks from
+  plan_features:
+    free:       [Basic Analytics, Community Support, 1 Workspace, 5GB Storage]
+    pro:        [Advanced Analytics, Email Support, 5 Workspaces, 50GB Storage, API Access]
+    enterprise: [Advanced Analytics, Dedicated Support, Unlimited Workspaces, 500GB Storage, API Access, SSO, Audit Logs]
+
+
+# ── DIMENSIONS ────────────────────────────────────────────────────────────────
+# Dimensions are your lookup / reference tables — the "who, what, where".
+# They are always generated before fact tables, so their surrogate key pools
+# are available for fact table foreign keys.
+
+dimensions:
+
+  # ── Users ──────────────────────────────────────────────────────────────────
+  - name: dim_users           # becomes the table name and CSV filename
+    rows: 1000                # how many rows to generate
+
+    columns:
+
+      # role: surrogate_key — AUTOINCREMENT PRIMARY KEY in Snowflake.
+      # Automatically excluded from the CSV load (Snowflake generates the value).
+      - {name: user_sk,     type: NUMBER,       role: surrogate_key}
+
+      # role: natural_key — your business identifier, included in the CSV.
+      - {name: user_id,     type: VARCHAR(36),  role: natural_key,  generator: uuid}
+
+      # Built-in generators: first_name, last_name, full_name, email,
+      # phone, company, city, state, zip_code, country, job_title, department
+      - {name: first_name,  type: VARCHAR(60),  generator: first_name}
+      - {name: last_name,   type: VARCHAR(60),  generator: last_name}
+      - {name: email,       type: VARCHAR(120), generator: email}
+
+      # date_range: random date between start and end (inclusive).
+      # Change these two dates to shift your time window.
+      - {name: signup_date, type: DATE,         generator: date_range, start: "2024-01-01", end: "2025-12-31"}
+
+      # country with weights: biases the distribution toward specific countries.
+      # Remove the weights block to generate random countries from everywhere.
+      - name: country
+        type: VARCHAR(60)
+        generator: country
+        weights:
+          United States:  0.50
+          United Kingdom: 0.15
+          Australia:      0.12
+          Canada:         0.13
+          Germany:        0.10
+
+      # from_list: picks from a named list defined in the lists: section above.
+      # Reuses subscription_plans (weighted dict → 70% free, 25% pro, 5% enterprise).
+      - name: plan
+        type: VARCHAR(20)
+        generator: from_list
+        list: subscription_plans
+
+      # correlated: the value of this column depends on another column
+      # already generated in the same row.
+      #
+      # RULE: the parent column (plan) must appear BEFORE this column.
+      #
+      # depends_on: which column to read              → reads the 'plan' value
+      # map:        named list whose keys match plan  → plan_features dict above
+      # default:    fallback if the parent value isn't in the map
+      - name: features_enabled
+        type: VARCHAR(200)
+        generator: correlated
+        depends_on: plan
+        map: plan_features
+        default: Basic Analytics
+
+
+  # ── Date ───────────────────────────────────────────────────────────────────
+  # date_sequence generates dates in order, one per row — no gaps, no duplicates.
+  # Ideal for a date dimension that powers time-based filters in your BI tool.
+  #
+  # rows must equal the number of days in your range:
+  #   2025-01-01 to 2025-12-31 = 365 days
+  #   2024-01-01 to 2024-12-31 = 366 days (leap year)
+
+  - name: dim_date
+    rows: 365
+    columns:
+      - {name: date_sk,       type: NUMBER,       role: surrogate_key}
+      - {name: calendar_date, type: DATE,         generator: date_sequence, start: "2025-01-01"}
+      - {name: year,          type: NUMBER(4),    generator: random_int,  min: 2025, max: 2025}
+      - {name: quarter,       type: NUMBER(1),    generator: random_int,  min: 1,    max: 4}
+      - {name: month_num,     type: NUMBER(2),    generator: random_int,  min: 1,    max: 12}
+
+      # category with values: inline list, equal probability.
+      - {name: day_of_week,   type: VARCHAR(10),  generator: category,    values: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]}
+      - {name: is_weekend,    type: BOOLEAN,      generator: boolean}
+
+
+# ── FACTS ─────────────────────────────────────────────────────────────────────
+# Fact tables hold your events, transactions, and measurements.
+# They reference dimension tables via foreign_key columns.
+# Generated after all dimensions — referential integrity is automatic.
+
+facts:
+
+  - name: fct_events
+    rows: 50000               # safe to go into the millions — generation is fast
+    grain: one row per user event   # documents the grain; appears as a comment in the DDL
+
+    columns:
+      - {name: event_sk,  type: NUMBER, role: surrogate_key}
+
+      # role: foreign_key — value is drawn from the referenced table's surrogate key pool.
+      # Every FK value is guaranteed to exist in the dim table — joins always work.
+      - {name: user_sk,   type: NUMBER, role: foreign_key, references: dim_users.user_sk}
+      - {name: date_sk,   type: NUMBER, role: foreign_key, references: dim_date.date_sk}
+
+      - {name: event_id,  type: VARCHAR(36), generator: uuid}
+
+      # datetime_range: like date_range but includes a time-of-day component.
+      # Use for TIMESTAMP columns. date_range is for DATE-only columns.
+      - {name: event_ts,  type: TIMESTAMP_NTZ, generator: datetime_range, start: "2025-01-01", end: "2025-12-31"}
+
+      # category with weights inline — no need for a named list.
+      # Use this for simple cases; use from_list when you need to reuse the same
+      # values across multiple tables.
+      - name: event_name
+        type: VARCHAR(50)
+        generator: category
+        weights:
+          page_view:     0.35
+          button_click:  0.25
+          form_submit:   0.20
+          file_download: 0.12
+          sign_out:      0.08
+
+      - name: channel
+        type: VARCHAR(30)
+        generator: from_list
+        list: acquisition_channels   # reuses the flat list defined above
+
+      # random_int: whole number between min and max.
+      - {name: session_duration_sec, type: NUMBER(6),      generator: random_int,   min: 5,   max: 3600}
+
+      # random_float: decimal number. Use "NUMBER(p,s)" in quotes when the type
+      # contains a comma — YAML would misread it otherwise.
+      - {name: revenue_usd,          type: "NUMBER(10,2)", generator: random_float, min: 0,   max: 500, decimals: 2}
+
+      - {name: is_conversion,        type: BOOLEAN,        generator: boolean}
