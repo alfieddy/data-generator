@@ -24,7 +24,7 @@ def parse_spec(spec_path: str) -> dict:
     with open(path) as f:
         spec = yaml.safe_load(f)
 
-    _resolve_templates(spec, path.parent.parent / "templates")
+    _resolve_templates(spec, Path(__file__).parent.parent / "templates")
     _validate_spec(spec)
     _validate_list_references(spec)
     return spec

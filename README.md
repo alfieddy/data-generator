@@ -30,6 +30,9 @@ python main.py --spec specs/starter.yaml --output output/
 snowsql -c <your_connection> -f output/ddl/starter_create.sql
 snowsql -c <your_connection> --query "PUT file://output/data/*.csv @ANALYTICS.MY_SCHEMA.synthetic_data_stage AUTO_COMPRESS=TRUE;"
 snowsql -c <your_connection> -f output/ddl/starter_copy_into.sql
+
+# Try a domain example
+python main.py --spec specs/examples/sales_dwh.yaml --output output/
 ```
 
 ---
@@ -68,9 +71,10 @@ star-schema-gen/
 │
 ├── specs/
 │   ├── starter.yaml               ← start here — copy and customise
-│   ├── sales_dwh.yaml             example: retail sales warehouse
-│   ├── healthcare_dwh.yaml        example: clinical encounters
-│   └── canva_product.yaml         example: product analytics (events + MRR)
+│   └── examples/
+│       ├── sales_dwh.yaml         retail sales warehouse
+│       ├── healthcare_dwh.yaml    clinical encounters
+│       └── canva_product.yaml     product analytics (events + MRR)
 │
 ├── templates/                     pre-built value lists by domain
 │   ├── ecommerce.yaml             order statuses, channels, payment methods
@@ -93,10 +97,10 @@ star-schema-gen/
 
 | Spec | Domain | Tables | Rows |
 |------|--------|--------|------|
-| `specs/starter.yaml` | Generic SaaS app | 3 (dim_users, dim_date, fct_events) | 51,365 |
-| `specs/sales_dwh.yaml` | Retail / e-commerce | 5 (4 dims + 1 fact) | ~2M |
-| `specs/healthcare_dwh.yaml` | Clinical / healthcare | 6 (5 dims + 1 fact) | ~605k |
-| `specs/canva_product.yaml` | Product analytics + MRR | 5 (3 dims + 2 facts) | ~205k |
+| `specs/starter.yaml` | Generic SaaS app — **start here** | 3 | 51,365 |
+| `specs/examples/sales_dwh.yaml` | Retail / e-commerce | 5 (4 dims + 1 fact) | ~2M |
+| `specs/examples/healthcare_dwh.yaml` | Clinical / healthcare | 6 (5 dims + 1 fact) | ~605k |
+| `specs/examples/canva_product.yaml` | Product analytics + MRR | 5 (3 dims + 2 facts) | ~205k |
 
 ---
 
