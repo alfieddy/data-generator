@@ -38,6 +38,7 @@ def generate_copy_into(spec: dict) -> str:
     all_tables = spec.get("dimensions", []) + spec.get("facts", [])
     for table in all_tables:
         name = table["name"]
+        # SK omitted — Snowflake AUTOINCREMENT fills it; including it would cause a type mismatch
         load_cols = [c["name"] for c in table["columns"] if c.get("role") != "surrogate_key"]
         if not table.get("is_fact", False) and table.get("scd_type") == 2:
             load_cols += ["effective_date", "expiry_date", "is_current"]
@@ -65,6 +66,7 @@ def _table_ddl(table: dict, is_fact: bool) -> str:
         for col_name, col_type in SCD2_COLUMNS:
             col_defs.append(f"  {col_name:<30} {col_type}")
 
+    # Grain documents the natural key of the fact table as an inline SQL comment
     grain_comment = f"  -- grain: {table['grain']}\n" if "grain" in table else ""
     col_block = ",\n".join(col_defs)
 

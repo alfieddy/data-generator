@@ -31,6 +31,7 @@ def parse_spec(spec_path: str) -> dict:
 
 
 def _resolve_templates(spec: dict, templates_dir: Path):
+    # pop so the key doesn't reach _validate_spec as an unknown top-level field
     template_name = spec.pop("include_template", None)
     if not template_name:
         return
@@ -46,7 +47,7 @@ def _resolve_templates(spec: dict, templates_dir: Path):
     with open(template_path) as f:
         template = yaml.safe_load(f)
 
-    # Spec lists override template lists for the same key
+    # Spec-defined lists win over template defaults for the same key
     merged = {**template.get("lists", {}), **spec.get("lists", {})}
     spec["lists"] = merged
 
@@ -78,6 +79,7 @@ def _validate_table(table: dict, known_names: set):
     if not isinstance(table["rows"], int) or table["rows"] < 1:
         raise ValueError(f"Table '{name}' rows must be a positive integer")
 
+    # Every table needs exactly one surrogate key so FK pools can reference it by integer range
     has_sk = any(c.get("role") == "surrogate_key" for c in table["columns"])
     if not has_sk:
         raise ValueError(f"Table '{name}' must have a column with role: surrogate_key")

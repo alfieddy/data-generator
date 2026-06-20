@@ -8,6 +8,7 @@ from typing import Any
 
 from faker import Faker
 
+# Fixed seeds ensure the same spec always produces identical output files
 fake = Faker()
 Faker.seed(42)
 random.seed(42)
@@ -20,6 +21,8 @@ def generate_all_data(spec: dict, output_dir: str):
     spec_lists = spec.get("lists", {})
     dim_sk_pools: dict[str, list[int]] = {}
 
+    # Dimensions must be written first so their SK pools are available
+    # when fact FK columns resolve random.choice(pool)
     for dim in spec.get("dimensions", []):
         sk_pool = _write_table(dim, out, dim_sk_pools, spec_lists, is_fact=False)
         dim_sk_pools[dim["name"]] = sk_pool
@@ -39,6 +42,7 @@ def _write_table(
     rows = table["rows"]
     inject_frac = float(table.get("inject_duplicates", 0)) if is_fact else 0.0
 
+    # Surrogate key is excluded — Snowflake AUTOINCREMENT populates it on load
     load_cols = [c for c in table["columns"] if c.get("role") != "surrogate_key"]
     if not is_fact and table.get("scd_type") == 2:
         load_cols += [
@@ -50,7 +54,7 @@ def _write_table(
     filepath = out_dir / f"{name}.csv"
 
     if inject_frac > 0:
-        # Buffer all rows so we can sample duplicates from the full set
+        # Must buffer all rows before sampling duplicates — can't sample from a stream
         all_rows: list[list] = []
         for i in range(1, rows + 1):
             row: list = []
@@ -172,6 +176,8 @@ def _dispatch(
                 n = random.randint(field.get("min_items", 1), field.get("max_items", 3))
                 arr: list = []
                 seen: set = set()
+                # Oversample by 4x to fill n unique items when the value pool is small;
+                # stops early once n is reached to avoid an infinite loop on tiny lists
                 for _ in range(n * 4):
                     if len(arr) >= n:
                         break
@@ -241,7 +247,7 @@ def _dispatch(
         return fake.date_time_between(start_date=start, end_date=end)
 
     if generator == "date_sequence":
-        # Generates one date per row in order — ideal for date dimensions
+        # row_idx is 1-based, so day 0 maps to `start` exactly
         start = _parse_date(col.get("start", "2020-01-01"))
         return start + timedelta(days=row_idx - 1)
 
